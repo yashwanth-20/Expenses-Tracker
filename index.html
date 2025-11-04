@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Expense Tracker</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Roboto', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh; 
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2C5F8D 0%, #1E3A5F 100%);
+            color: white;
+            padding: 30px;
+            position: relative; 
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            text-align: center;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+            text-align: center;
+        }
+        
+        #historyToggleBtn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 10px 15px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        #historyToggleBtn:hover {
+            background: rgba(255, 255, 255, 0.3);
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        .section {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.08);
+        }
+
+        .section h2 {
+            color: #2C5F8D;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        /* New style for the "Add" button in "Other Expenses" section */
+        .add-custom-btn {
+            margin-left: auto; /* Pushes button to the right */
+            padding: 8px 15px;
+            background: rgba(44, 95, 141, 0.7); /* Slightly darker to distinguish from header */
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .add-custom-btn:hover {
+            background: rgba(44, 95, 141, 0.9);
+        }
+        
+        /* Styles for custom expense fields */
+        .custom-expense-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            gap: 10px; /* Space between elements */
+        }
+        
+        .custom-expense-item input[type="text"]:first-child { /* Title input */
+            flex-grow: 1; /* Takes up available space */
+            min-width: 100px; /* Ensure it doesn't get too small */
+        }
+        
+        .custom-expense-item input[type="text"]:last-of-type { /* Amount input */
+            width: 120px; /* Fixed width for amount */
+            flex-shrink: 0; /* Prevents shrinking */
+            text-align: right;
+        }
+
+        .icon {
+            width: 30px;
+            height: 30px;
+            background: linear-gradient(135deg, #2C5F8D 0%, #1E3A5F 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2em;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #333;
+            font-weight: 500;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #2C5F8D;
+            box-shadow: 0 0 0 3px rgba(44, 95, 141, 0.1);
+        }
+
+        input::placeholder {
+            color: #999;
+        }
+
+        .summary {
+            grid-column: 1 / -1;
+            background: linear-gradient(135deg, #2C5F8D 0%, #1E3A5F 100%);
+            color: white;
+        }
+
+        .summary h2 {
+            color: white;
+        }
+
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .summary-card {
+            background: rgba(255,255,255,0.15);
+            padding: 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .summary-card h3 {
+            font-size: 0.9em;
+            opacity: 0.9;
+            margin-bottom: 10px;
+        }
+
+        .summary-card .amount {
+            font-size: 2em;
+            font-weight: bold;
+        }
+
+        .positive {
+            color: #10B981;
+        }
+
+        .negative {
+            color: #EF4444;
+        }
+
+        .expense-list {
+            margin-top: 15px;
+        }
+
+        .expense-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            background: white;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .expense-item span:first-child {
+            color: #333;
+            font-weight: 500;
+        }
+
+        .expense-item span:last-child {
+            color: #EF4444;
+            font-weight: bold;
+        }
+
+        .calculate-btn-container {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        button {
+            padding: 15px 40px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #2C5F8D 0%, #1E3A5F 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(44, 95, 141, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #10B981 0%, #059669 100%);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 7px 20px rgba(16, 185, 129, 0.4);
+        }
+
+        .history-section {
+            grid-column: 1 / -1;
+            background: #f8f9fa;
+        }
+
+        .history-tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tab.active {
+            background: #2C5F8D;
+            color: white;
+            border-color: #2C5F8D;
+        }
+
+        .history-content {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .history-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+
+        .history-table th,
+        .history-table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .history-table th {
+            background: #2C5F8D;
+            color: white;
+            font-weight: 600;
+        }
+
+        .history-table tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .history-table .actions button {
+            padding: 5px 10px;
+            margin-right: 5px;
+            font-size: 0.9em;
+            font-weight: normal;
+            box-shadow: none;
+            transition: transform 0.1s;
+        }
+        
+        .history-table .btn-edit {
+            background: #2196F3; /* Blue */
+        }
+        
+        .history-table .btn-delete {
+            background: #F44336; /* Red */
+        }
+
+        .comparison-chart {
+            margin-top: 20px;
+            padding: 20px;
+            background: white;
+            border-radius: 10px;
+        }
+
+        .buttons {
+            grid-column: 1 / -1;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .buttons {
+                flex-direction: column;
+            }
+            
+            #historyToggleBtn {
+                position: static; 
+                width: 100%;
+                margin-top: 10px;
+            }
+            .header {
+                text-align: left;
+            }
+            
+            .history-table td:last-child,
+            .history-table th:last-child {
+                text-align: center; 
+            }
+            
+            .custom-expense-item {
+                flex-wrap: wrap; /* Allow items to wrap on smaller screens */
+            }
+            .custom-expense-item input[type="text"]:last-of-type {
+                width: 100%; /* Amount input takes full width */
+            }
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>💰 Personal Expense Tracker</h1>
+            <p>Manage your finances smartly and save more</p>
+            <button id="historyToggleBtn" onclick="toggleHistoryVisibility()">📅 History</button>
+        </div>
+
+        <div class="content">
+            <div class="section">
+                <h2><span class="icon">💵</span> Income</h2>
+                <div class="input-group">
+                    <label for="salary">Monthly Salary (₹)</label>
+                    <input type="text" inputmode="numeric" id="salary" placeholder="Enter amount (e.g., 50000)">
+                </div>
+                <div class="input-group">
+                    <label for="month">Month</label>
+                    <input type="month" id="month">
+                </div>
+            </div>
+
+            <div class="section">
+                <h2><span class="icon">🏠</span> Housing & Utilities</h2>
+                <div class="input-group">
+                    <label for="rent">Rent/EMI (₹)</label>
+                    <input type="text" inputmode="numeric" id="rent" placeholder="Enter amount (e.g., 15000)">
+                </div>
+                <div class="input-group">
+                    <label for="electricity">Electricity (₹)</label>
+                    <input type="text" inputmode="numeric" id="electricity" placeholder="Enter amount (e.g., 2000)">
+                </div>
+                <div class="input-group">
+                    <label for="water">Water (₹)</label>
+                    <input type="text" inputmode="numeric" id="water" placeholder="Enter amount (e.g., 500)">
+                </div>
+            </div>
+
+            <div class="section">
+                <h2><span class="icon">🍽️</span> Food & Groceries</h2>
+                <div class="input-group">
+                    <label for="groceries">Groceries (₹)</label>
+                    <input type="text" inputmode="numeric" id="groceries" placeholder="Enter amount (e.g., 8000)">
+                </div>
+                <div class="input-group">
+                    <label for="dining">Dining Out (₹)</label>
+                    <input type="text" inputmode="numeric" id="dining" placeholder="Enter amount (e.g., 3000)">
+                </div>
+            </div>
+
+            <div class="section">
+                <h2><span class="icon">📱</span> Communication</h2>
+                <div class="input-group">
+                    <label for="mobile">Mobile/Network (₹)</label>
+                    <input type="text" inputmode="numeric" id="mobile" placeholder="Enter amount (e.g., 500)">
+                </div>
+                <div class="input-group">
+                    <label for="internet">Internet/Broadband (₹)</label>
+                    <input type="text" inputmode="numeric" id="internet" placeholder="Enter amount (e.g., 1000)">
+                </div>
+            </div>
+
+            <div class="section">
+                <h2><span class="icon">🚗</span> Transportation</h2>
+                <div class="input-group">
+                    <label for="fuel">Fuel/Petrol (₹)</label>
+                    <input type="text" inputmode="numeric" id="fuel" placeholder="Enter amount (e.g., 4000)">
+                </div>
+                <div class="input-group">
+                    <label for="transport">Public Transport (₹)</label>
+                    <input type="text" inputmode="numeric" id="transport" placeholder="Enter amount (e.g., 1500)">
+                </div>
+            </div>
+
+            <div class="section">
+                <h2><span class="icon">🏥</span> Insurance & Health</h2>
+                <div class="input-group">
+                    <label for="lic">LIC/Insurance (₹)</label>
+                    <input type="text" inputmode="numeric" id="lic" placeholder="Enter amount (e.g., 2000)">
+                </div>
+                <div class="input-group">
+                    <label for="medical">Medical Expenses (₹)</label>
+                    <input type="text" inputmode="numeric" id="medical" placeholder="Enter amount (e.g., 500)">
+                </div>
+            </div>
+
+            <div class="section" id="otherExpensesSection">
+                <h2>
+                    <span class="icon">🎯</span> Other Expenses
+                    <button class="add-custom-btn" onclick="addCustomExpenseField()">➕ Add</button>
+                </h2>
+                
+                <div class="input-group">
+                    <label for="education">Education (₹)</label>
+                    <input type="text" inputmode="numeric" id="education" placeholder="Enter amount (e.g., 1000)">
+                </div>
+                <div class="input-group">
+                    <label for="entertainment">Entertainment (₹)</label>
+                    <input type="text" inputmode="numeric" id="entertainment" placeholder="Enter amount (e.g., 2000)">
+                </div>
+                
+                <div id="customExpenseFieldsContainer">
+                    </div>
+            </div>
+
+            <div class="section hidden" id="savingsSection">
+                <h2><span class="icon">💎</span> Savings</h2>
+                <div class="input-group">
+                    <label>Available for Savings</label>
+                    <input type="text" id="savingsGoal" readonly style="background: #e8f5e9; font-weight: bold; color: #10B981;">
+                </div>
+            </div>
+
+            <div class="section summary hidden" id="summarySection">
+                <h2><span class="icon">📊</span> Financial Summary</h2>
+                <div class="summary-grid">
+                    <div class="summary-card">
+                        <h3>Monthly Income</h3>
+                        <div class="amount" id="totalIncome">₹0</div>
+                    </div>
+                    <div class="summary-card">
+                        <h3>Total Expenses</h3>
+                        <div class="amount" id="totalExpenses">₹0</div>
+                    </div>
+                    <div class="summary-card">
+                        <h3>Balance Remaining</h3>
+                        <div class="amount" id="balance">₹0</div>
+                    </div>
+                    <div class="summary-card">
+                        <h3>Savings Rate</h3>
+                        <div class="amount" id="savingsRate">0%</div>
+                    </div>
+                </div>
+                <div class="expense-list" id="expenseBreakdown"></div>
+            </div>
+
+            <div class="calculate-btn-container">
+                <button class="btn-primary" onclick="calculateExpenses()">Calculate</button>
+            </div>
+
+            <div class="section history-section hidden" id="fullHistorySection">
+                <h2><span class="icon">📅</span> Expense History</h2>
+                <div class="history-tabs" id="historyTabs"></div>
+                <div class="history-content" id="historyContent">
+                    <p style="color: #666;">No historical data available. Start by calculating your expenses.</p>
+                </div>
+            </div>
+
+            <div class="buttons">
+                <button class="btn-secondary" onclick="downloadPDF()">Download PDF Report</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const expenseFields = {
+            'Rent/EMI': 'rent',
+            'Electricity': 'electricity',
+            'Water': 'water',
+            'Groceries': 'groceries',
+            'Dining Out': 'dining',
+            'Mobile/Network': 'mobile',
+            'Internet': 'internet',
+            'Fuel': 'fuel',
+            'Public Transport': 'transport',
+            'LIC/Insurance': 'lic',
+            'Medical': 'medical',
+            'Education': 'education',
+            'Entertainment': 'entertainment',
+        };
+        
+        let isCalculated = false; 
+        
+        // Object to store dynamically added fields (Key: uniqueID, Value: field title)
+        let customExpenseFields = {}; 
+        let customFieldCounter = 0;
+
+        // --- DYNAMIC FIELD MANAGEMENT ---
+        function addCustomExpenseField(title = '', amount = '') {
+            const container = document.getElementById('customExpenseFieldsContainer');
+            const uniqueId = 'custom_' + customFieldCounter++;
+            const fieldTitle = title || '';
+            const fieldAmount = amount.toLocaleString('en-IN') || '';
+            
+            customExpenseFields[uniqueId] = fieldTitle || `Miscellaneous ${customFieldCounter}`; 
+
+            const div = document.createElement('div');
+            div.className = 'custom-expense-item'; 
+            div.id = `group_${uniqueId}`;
+            
+            div.innerHTML = `
+                <input type="text" id="${uniqueId}_title" placeholder="Custom Expense Title" value="${fieldTitle}">
+                <input type="text" inputmode="numeric" id="${uniqueId}_amount" placeholder="Amount (₹)">
+            `;
+            // Removed the 'X' button here as requested.
+            
+            container.appendChild(div);
+            
+            if (amount) {
+                 document.getElementById(`${uniqueId}_amount`).value = fieldAmount;
+            }
+            setupNumberFormattingForElement(document.getElementById(`${uniqueId}_amount`));
+            
+            document.getElementById(`${uniqueId}_title`).addEventListener('change', (e) => {
+                customExpenseFields[uniqueId] = e.target.value || `Miscellaneous ${uniqueId.split('_')[1]}`; 
+                isCalculated = false;
+            });
+             document.getElementById(`${uniqueId}_title`).addEventListener('blur', (e) => {
+                customExpenseFields[uniqueId] = e.target.value || `Miscellaneous ${uniqueId.split('_')[1]}`;
+                isCalculated = false;
+            });
+
+            document.getElementById(`${uniqueId}_amount`).addEventListener('change', () => { isCalculated = false; });
+            document.getElementById(`${uniqueId}_amount`).addEventListener('blur', () => { isCalculated = false; });
+        }
+
+        // The removeCustomExpenseField function is no longer called from the UI,
+        // but kept in case you add a different removal mechanism later.
+        function removeCustomExpenseField(uniqueId) {
+            const group = document.getElementById(`group_${uniqueId}`);
+            if (group) {
+                group.remove();
+                delete customExpenseFields[uniqueId];
+                isCalculated = false;
+            }
+        }
+
+
+        // --- HISTORY TOGGLE FUNCTION ---
+        function toggleHistoryVisibility() {
+            const historySection = document.getElementById('fullHistorySection');
+            historySection.classList.toggle('hidden');
+            
+            if (!historySection.classList.contains('hidden')) {
+                 loadHistory();
+            } else {
+                 if (!isCalculated) {
+                    document.getElementById('summarySection').classList.add('hidden');
+                    document.getElementById('savingsSection').classList.add('hidden');
+                 }
+            }
+        }
+
+        function initApp() {
+            const today = new Date();
+            const currentMonth = today.toISOString().substr(0, 7);
+            document.getElementById('month').value = currentMonth;
+            
+            loadHistory(); 
+            setupNumberFormatting();
+        }
+
+        // Helper to format number for display
+        function formatRupee(value) {
+            const number = parseFloat(value) || 0;
+            return `₹${(Number.isInteger(number) ? number.toLocaleString('en-IN') : number.toLocaleString('en-IN', { maximumFractionDigits: 2 }))}`;
+        }
+        
+        // Helper to clean number from input for calculation
+        function cleanNumber(inputElementId) {
+            const raw = (document.getElementById(inputElementId)?.value || '').replace(/,/g, '');
+            return parseFloat(raw) || 0;
+        }
+
+        // Apply formatting logic to a single element
+        function setupNumberFormattingForElement(input) {
+            if (!input) return;
+
+            input.addEventListener('blur', function() {
+                if (this.value) {
+                    const cleaned = this.value.toString().replace(/,/g, '').trim();
+                    const number = parseFloat(cleaned);
+                    if (!isNaN(number)) {
+                        this.value = Number.isInteger(number) ? number.toLocaleString('en-IN') : number.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+                    } else {
+                        this.value = '';
+                    }
+                }
+            });
+
+            input.addEventListener('focus', function() {
+                this.value = this.value.toString().replace(/,/g, '');
+            });
+
+            input.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    this.blur();
+                }
+            });
+        }
+
+        // Apply formatting logic to all standard elements
+        function setupNumberFormatting() {
+            const standardNumericInputs = ['salary', ...Object.values(expenseFields)];
+
+            standardNumericInputs.forEach(id => {
+                const input = document.getElementById(id);
+                if (!input) return;
+                setupNumberFormattingForElement(input);
+            });
+            
+            // Mark calculation as outdated on change for standard fields
+            const inputs = ['salary', 'month', ...Object.values(expenseFields)];
+            inputs.forEach(id => {
+                const el = document.getElementById(id);
+                if (!el) return;
+                el.addEventListener('change', () => { isCalculated = false; });
+                el.addEventListener('blur', () => { isCalculated = false; });
+            });
+        }
+        
+        // --- Core Calculation and UI Update (CREATE/UPDATE) ---
+        function calculateExpenses() {
+            const salary = cleanNumber('salary');
+            const month = document.getElementById('month').value;
+
+            if (!salary || !month) {
+                alert('Please enter Monthly Salary and select a Month.');
+                return;
+            }
+
+            let totalExpenses = 0;
+            const expenses = {};
+
+            // 1. Process Standard Fields
+            for (const [name, id] of Object.entries(expenseFields)) {
+                const value = cleanNumber(id);
+                if (value > 0) {
+                    expenses[name] = value;
+                    totalExpenses += value;
+                }
+            }
+            
+            // 2. Process Custom Fields
+            for (const [uniqueId, originalName] of Object.entries(customExpenseFields)) {
+                const titleInput = document.getElementById(`${uniqueId}_title`);
+                const amountInputId = `${uniqueId}_amount`;
+                const amount = cleanNumber(amountInputId);
+                
+                if (amount > 0) {
+                    const customName = (titleInput?.value || originalName).trim();
+                    expenses[customName] = amount;
+                    totalExpenses += amount;
+                }
+            }
+
+            const balance = salary - totalExpenses;
+            const savingsRate = salary > 0 ? ((balance / salary) * 100).toFixed(1) : '0.0';
+
+            // Update Summary UI
+            document.getElementById('savingsGoal').value = formatRupee(balance);
+            document.getElementById('savingsSection').classList.remove('hidden');
+            document.getElementById('summarySection').classList.remove('hidden');
+
+            document.getElementById('totalIncome').textContent = formatRupee(salary);
+            document.getElementById('totalExpenses').textContent = formatRupee(totalExpenses);
+
+            const balanceEl = document.getElementById('balance');
+            balanceEl.textContent = formatRupee(balance);
+            balanceEl.className = 'amount ' + (balance >= 0 ? 'positive' : 'negative');
+
+            document.getElementById('savingsRate').textContent = `${savingsRate}%`;
+
+            displayExpenseBreakdown(expenses, totalExpenses);
+            saveToHistory(month, salary, expenses, totalExpenses, balance);
+            loadHistory();
+            
+            isCalculated = true;
+        }
+
+        function displayExpenseBreakdown(expenses, total) {
+            const container = document.getElementById('expenseBreakdown');
+            container.innerHTML = '<h3 style="margin-top: 20px; margin-bottom: 10px; color: white;">Expense Breakdown</h3>';
+
+            if (Object.keys(expenses).length === 0) {
+                container.innerHTML += '<p style="color: white;">No expenses recorded</p>';
+                return;
+            }
+
+            const sortedExpenses = Object.entries(expenses).sort((a, b) => b[1] - a[1]);
+
+            sortedExpenses.forEach(([name, amount]) => {
+                const percentage = total > 0 ? ((amount / total) * 100).toFixed(1) : '0.0';
+                container.innerHTML += `
+                    <div class="expense-item">
+                        <span>${name} (${percentage}%)</span>
+                        <span>${formatRupee(amount)}</span>
+                    </div>
+                `;
+            });
+        }
+
+        // --- History Management (Local Storage - CREATE/UPDATE) ---
+        function saveToHistory(month, salary, expenses, totalExpenses, balance) {
+            let history = JSON.parse(localStorage.getItem('expenseHistory') || '[]');
+
+            const existingIndex = history.findIndex(h => h.month === month);
+            
+            const record = {
+                month,
+                salary: salary,
+                expenses: expenses, 
+                totalExpenses: totalExpenses,
+                balance: balance,
+                date: new Date().toISOString()
+            };
+
+            if (existingIndex >= 0) {
+                history[existingIndex] = record;
+            } else {
+                history.push(record);
+            }
+
+            history.sort((a, b) => new Date(b.month + '-01') - new Date(a.month + '-01'));
+            history = history.slice(0, 36); 
+
+            localStorage.setItem('expenseHistory', JSON.stringify(history));
+        }
+        
+        // --- History Management (READ) ---
+        function loadHistory() {
+            const history = JSON.parse(localStorage.getItem('expenseHistory') || '[]');
+            const tabsContainer = document.getElementById('historyTabs');
+            tabsContainer.innerHTML = '';
+
+            if (history.length === 0) {
+                document.getElementById('historyContent').innerHTML = '<p style="color: #666;">No historical data available. Start by calculating your expenses.</p>';
+                return;
+            }
+
+            const years = [...new Set(history.map(h => h.month.substr(0, 4)))].sort().reverse();
+            const activeYear = document.querySelector('.tab.active')?.textContent || years[0];
+            
+            years.forEach((year) => {
+                const tab = document.createElement('div');
+                tab.className = 'tab' + (year === activeYear ? ' active' : '');
+                tab.textContent = year;
+                tab.onclick = () => showYearHistory(year);
+                tabsContainer.appendChild(tab);
+            });
+
+            if (years.length > 0) {
+                showYearHistory(activeYear);
+            }
+        }
+
+        // --- History Management (READ/DISPLAY with CRUD Buttons) ---
+        function showYearHistory(year) {
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.toggle('active', tab.textContent === year);
+            });
+
+            const history = JSON.parse(localStorage.getItem('expenseHistory') || '[]');
+            const yearData = history.filter(h => h.month.startsWith(year));
+
+            const container = document.getElementById('historyContent');
+
+            if (yearData.length === 0) {
+                container.innerHTML = '<p style="color: #666;">No data for this year.</p>';
+                return;
+            }
+
+            let html = `
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th>Income</th>
+                            <th>Expenses</th>
+                            <th>Balance</th>
+                            <th>Savings %</th>
+                            <th>Actions</th> 
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            yearData.forEach(record => {
+                const savingsPercent = record.salary ? ((record.balance / record.salary) * 100).toFixed(1) : '0.0';
+                const balanceClass = record.balance >= 0 ? 'positive' : 'negative';
+                
+                const displayMonth = new Date(record.month + '-01').toLocaleDateString('en-IN', {month: 'long', year: 'numeric'});
+                
+                html += `
+                    <tr>
+                        <td>${displayMonth}</td>
+                        <td>${formatRupee(record.salary)}</td>
+                        <td>${formatRupee(record.totalExpenses)}</td>
+                        <td class="${balanceClass}">${formatRupee(record.balance)}</td>
+                        <td>${savingsPercent}%</td>
+                        <td class="actions">
+                            <button class="btn-secondary btn-edit" style="background: #2196F3;" onclick="editRecord('${record.month}')">Edit</button>
+                            <button class="btn-secondary btn-delete" style="background: #F44336;" onclick="deleteRecord('${record.month}')">Delete</button>
+                        </td>
+                    </tr>
+                `;
+            });
+
+            html += '</tbody></table>';
+
+            const avgIncome = (yearData.reduce((sum, r) => sum + (parseFloat(r.salary) || 0), 0) / yearData.length) || 0;
+            const avgExpenses = (yearData.reduce((sum, r) => sum + (parseFloat(r.totalExpenses) || 0), 0) / yearData.length) || 0;
+            const avgSavings = (yearData.reduce((sum, r) => sum + (parseFloat(r.balance) || 0), 0) / yearData.length) || 0;
+
+            html += `
+                <div class="comparison-chart">
+                    <h3 style="color: #2C5F8D; margin-bottom: 15px;">Year ${year} Summary</h3>
+                    <p><strong>Average Monthly Income:</strong> ${formatRupee(avgIncome)}</p>
+                    <p><strong>Average Monthly Expenses:</strong> ${formatRupee(avgExpenses)}</p>
+                    <p><strong>Average Monthly Savings:</strong> ${formatRupee(avgSavings)}</p>
+                    <p><strong>Total Months Tracked:</strong> ${yearData.length}</p>
+                </div>
+            `;
+
+            container.innerHTML = html;
+        }
+        
+        // --- History Management (DELETE) ---
+        function deleteRecord(month) {
+            if (!confirm(`Are you sure you want to delete the expense record for ${month}?`)) {
+                return;
+            }
+
+            let history = JSON.parse(localStorage.getItem('expenseHistory') || '[]');
+            const newHistory = history.filter(record => record.month !== month);
+            
+            localStorage.setItem('expenseHistory', JSON.stringify(newHistory));
+            
+            loadHistory();
+            
+            alert(`Record for ${month} deleted.`);
+        }
+
+        // --- History Management (EDIT) ---
+        function editRecord(month) {
+            let history = JSON.parse(localStorage.getItem('expenseHistory') || '[]');
+            const record = history.find(r => r.month === month);
+
+            if (!record) {
+                alert('Record not found.');
+                return;
+            }
+            
+            // 1. Clear current input fields and custom fields
+            document.getElementById('salary').value = '';
+            document.getElementById('month').value = record.month; 
+            Object.values(expenseFields).forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            
+            // Clear dynamic fields
+            document.getElementById('customExpenseFieldsContainer').innerHTML = '';
+            customExpenseFields = {}; 
+            customFieldCounter = 0; 
+
+            // 2. Load data from history into the main forms
+            document.getElementById('salary').value = record.salary.toLocaleString('en-IN');
+            
+            const standardExpenseNames = new Set(Object.keys(expenseFields));
+
+            for (const [name, amount] of Object.entries(record.expenses)) {
+                if (standardExpenseNames.has(name)) {
+                    const fieldId = expenseFields[name]; 
+                    if (fieldId && document.getElementById(fieldId)) {
+                        document.getElementById(fieldId).value = amount.toLocaleString('en-IN');
+                    }
+                } else {
+                    addCustomExpenseField(name, amount);
+                }
+            }
+            
+            document.getElementById('fullHistorySection').classList.add('hidden');
+            document.getElementById('salary').focus(); 
+            
+            isCalculated = false; 
+            
+            alert(`Record for ${month} loaded into the input forms for editing. Click 'Calculate' to save changes.`);
+        }
+
+        // --- PDF Generation Function ---
+        function downloadPDF() {
+            const { jsPDF } = window.jspdf;
+            
+            if (!isCalculated) {
+                calculateExpenses();
+                if (!isCalculated) {
+                    return; 
+                }
+            }
+
+            const doc = new jsPDF({ unit: 'mm', format: 'a4' });
+            
+            const salary = cleanNumber('salary');
+            const month = document.getElementById('month').value;
+            let totalExpenses = 0;
+            const expenses = {};
+
+            for (const [name, id] of Object.entries(expenseFields)) {
+                const value = cleanNumber(id);
+                if (value > 0) {
+                    expenses[name] = value;
+                    totalExpenses += value;
+                }
+            }
+            
+            for (const [uniqueId, originalName] of Object.entries(customExpenseFields)) {
+                const titleInput = document.getElementById(`${uniqueId}_title`);
+                const amountInputId = `${uniqueId}_amount`;
+                const amount = cleanNumber(amountInputId);
+                
+                if (amount > 0) {
+                    const customName = (titleInput?.value || originalName).trim();
+                    expenses[customName] = amount;
+                    totalExpenses += amount;
+                }
+            }
+
+            const balance = salary - totalExpenses;
+            const savingsRate = salary > 0 ? ((balance / salary) * 100).toFixed(1) : '0.0';
+
+            doc.setFillColor(44, 95, 141);
+            doc.rect(0, 0, 210, 45, 'F');
+
+            doc.setTextColor(255, 255, 255);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(20);
+            doc.text('Personal Expense Report', 105, 18, { align: 'center' });
+
+            doc.setFontSize(10);
+            doc.setFont('helvetica', 'normal');
+            const monthDate = new Date(month + '-01');
+            const monthName = monthDate.toLocaleDateString('en-IN', {month: 'long', year: 'numeric'});
+            doc.text(`Period: ${monthName}`, 105, 26, { align: 'center' });
+            doc.text(`Generated: ${new Date().toLocaleDateString('en-IN')}`, 105, 33, { align: 'center' });
+
+            doc.setTextColor(0, 0, 0);
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(14);
+            doc.text('Financial Summary', 20, 50);
+
+            const summaryData = [
+                ['Description', 'Amount'],
+                ['Monthly Income', formatRupee(salary)],
+                ['Total Expenses', formatRupee(totalExpenses)],
+                ['Net Balance', formatRupee(balance)],
+                ['Savings Rate', `${savingsRate}%`]
+            ];
+
+            doc.autoTable({
+                startY: 55,
+                head: [summaryData[0]],
+                body: summaryData.slice(1),
+                theme: 'grid',
+                headStyles: { fillColor: [44, 95, 141], fontStyle: 'bold', fontSize: 11 },
+                bodyStyles: { fontSize: 10 },
+                alternateRowStyles: { fillColor: [245, 247, 250] },
+                margin: { left: 20, right: 20 }
+            });
+
+            let finalY = doc.lastAutoTable ? doc.lastAutoTable.finalY + 10 : 80;
+
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(14);
+            doc.text('Detailed Expense Breakdown', 20, finalY);
+
+            const expenseData = [['Category', 'Amount', 'Percentage']];
+            const sortedExpenses = Object.entries(expenses).sort((a, b) => b[1] - a[1]);
+
+            sortedExpenses.forEach(([name, amount]) => {
+                const percentage = totalExpenses > 0 ? ((amount / totalExpenses) * 100).toFixed(1) : '0.0';
+                expenseData.push([
+                    name,
+                    formatRupee(amount),
+                    `${percentage}%`
+                ]);
+            });
+
+            if (expenseData.length === 1) {
+                expenseData.push(['No expenses recorded', '₹0', '0.0%']);
+            }
+
+            doc.autoTable({
+                startY: finalY + 6,
+                head: [expenseData[0]],
+                body: expenseData.slice(1),
+                theme: 'striped',
+                headStyles: { fillColor: [44, 95, 141], fontStyle: 'bold', fontSize: 11 },
+                bodyStyles: { fontSize: 10 },
+                margin: { left: 20, right: 20 }
+            });
+
+            const filenameMonth = month.replace('-', '_');
+            const filename = `Expense_Report_${filenameMonth}.pdf`;
+            doc.save(filename);
+        }
+
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
